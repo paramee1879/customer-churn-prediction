@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Churn Predictor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+
+<!-- ── Header ────────────────────────────────────────────── -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+        <rect width="28" height="28" rx="8" fill="#6366f1"/>
+        <path d="M8 20 L14 8 L20 20" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <line x1="10" y1="16" x2="18" y2="16" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <span>ChurnPredict AI</span>
+    </div>
+    <nav class="nav-pills">
+      <button class="pill active" onclick="showSection('predict')">Predict</button>
+      <button class="pill" onclick="showSection('models')">Models</button>
+      <button class="pill" onclick="showSection('about')">About</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ── Model Accuracy Banner ──────────────────────────────── -->
+<div class="accuracy-banner" id="section-models" style="display:none">
+  <div class="container">
+    <h2 class="section-title">Model Performance</h2>
+    <p class="section-sub">4 ML algorithms trained and compared on the same dataset</p>
+    <div class="model-grid">
+      {% for name, acc in model_accuracies.items() %}
+      <div class="model-card {% if name == best_model %}best{% endif %}">
+        {% if name == best_model %}<span class="badge">Best</span>{% endif %}
+        <div class="model-name">{{ name }}</div>
+        <div class="model-acc">{{ acc }}%</div>
+        <div class="bar-wrap"><div class="bar-fill" style="width: {{ acc|default(0) }}%"></div></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- ── About Section ──────────────────────────────────────── -->
+<div class="container about-section" id="section-about" style="display:none">
+  <h2 class="section-title">About This Project</h2>
+  <div class="about-grid">
+    <div class="about-card">
+      <div class="about-icon">🎯</div>
+      <h3>Goal</h3>
+      <p>Predict whether a telecom customer will churn (leave) or stay, based on their usage profile and contract details.</p>
+    </div>
+    <div class="about-card">
+      <div class="about-icon">🧠</div>
+      <h3>ML Models</h3>
+      <p>Logistic Regression, Random Forest, SVM, and Gradient Boosting — trained and compared using accuracy metrics.</p>
+    </div>
+    <div class="about-card">
+      <div class="about-icon">📊</div>
+      <h3>Features Used</h3>
+      <p>15 customer features: demographics, services, contract type, billing, charges, and tenure.</p>
+    </div>
+    <div class="about-card">
+      <div class="about-icon">⚡</div>
+      <h3>Tech Stack</h3>
+      <p>Python · scikit-learn · Flask · HTML/CSS/JS · TF-IDF · Pickle for model persistence.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── Predict Section ────────────────────────────────────── -->
+<main class="container" id="section-predict">
+  <div class="page-intro">
+    <h1>Will this customer churn?</h1>
+    <p>Fill in the customer details below and our ML model will predict churn probability with key risk factors.</p>
+  </div>
+
+  <div class="two-col">
+
+    <!-- Form -->
+    <div class="form-panel">
+      <div class="form-header">
+        <span class="form-step">Customer Profile</span>
+        <div class="model-selector-wrap">
+          <label>Model</label>
+          <select id="modelSelect">
+            {% for name in model_accuracies.keys() %}
+            <option value="{{ name }}" {% if name == best_model %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid">
+
+        <div class="field-group">
+          <span class="group-label">Demographics</span>
+          <div class="fields">
+            <div class="field">
+              <label>Gender</label>
+              <select id="gender"><option>Male</option><option>Female</option></select>
+            </div>
+            <div class="field">
+              <label>Senior Citizen</label>
+              <select id="SeniorCitizen"><option value="0">No</option><option value="1">Yes</option></select>
+            </div>
+            <div class="field">
+              <label>Partner</label>
+              <select id="Partner"><option>Yes</option><option>No</option></select>
+            </div>
+            <div class="field">
+              <label>Dependents</label>
+              <select id="Dependents"><option>No</option><option>Yes</option></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="group-label">Subscription</span>
+          <div class="fields">
+            <div class="field">
+              <label>Phone Service</label>
+              <select id="PhoneService"><option>Yes</option><option>No</option></select>
+            </div>
+            <div class="field">
+              <label>Multiple Lines</label>
+              <select id="MultipleLines"><option>No</option><option>Yes</option><option>No phone service</option></select>
+            </div>
+            <div class="field">
+              <label>Internet Service</label>
+              <select id="InternetService"><option>DSL</option><option>Fiber optic</option><option>No</option></select>
+            </div>
+            <div class="field">
+              <label>Online Security</label>
+              <select id="OnlineSecurity"><option>No</option><option>Yes</option><option>No internet service</option></select>
+            </div>
+            <div class="field">
+              <label>Tech Support</label>
+              <select id="TechSupport"><option>No</option><option>Yes</option><option>No internet service</option></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="group-label">Contract & Billing</span>
+          <div class="fields">
+            <div class="field">
+              <label>Contract Type</label>
+              <select id="Contract">
+                <option>Month-to-month</option>
+                <option>One year</option>
+                <option>Two year</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Paperless Billing</label>
+              <select id="PaperlessBilling"><option>Yes</option><option>No</option></select>
+            </div>
+            <div class="field">
+              <label>Payment Method</label>
+              <select id="PaymentMethod">
+                <option>Electronic check</option>
+                <option>Mailed check</option>
+                <option>Bank transfer</option>
+                <option>Credit card</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="group-label">Charges & Tenure</span>
+          <div class="fields">
+            <div class="field wide">
+              <label>Tenure (months): <strong id="tenureVal">12</strong></label>
+              <input type="range" id="tenure" min="0" max="72" value="12"
+                     oninput="document.getElementById('tenureVal').textContent=this.value" />
+            </div>
+            <div class="field wide">
+              <label>Monthly Charges ($): <strong id="monthlyVal">65</strong></label>
+              <input type="range" id="MonthlyCharges" min="20" max="120" value="65"
+                     oninput="document.getElementById('monthlyVal').textContent=this.value" />
+            </div>
+            <div class="field wide">
+              <label>Total Charges ($): <strong id="totalVal">800</strong></label>
+              <input type="range" id="TotalCharges" min="20" max="8000" value="800"
+                     oninput="document.getElementById('totalVal').textContent=this.value" />
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /form-grid -->
+
+      <button class="predict-btn" onclick="predict()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Predict Churn
+      </button>
+
+    </div><!-- /form-panel -->
+
+    <!-- Result Panel -->
+    <div class="result-panel" id="resultPanel">
+      <div class="result-placeholder" id="resultPlaceholder">
+        <div class="placeholder-icon">🔮</div>
+        <p>Fill in customer details and click <strong>Predict Churn</strong> to see the result.</p>
+      </div>
+
+      <div class="result-content" id="resultContent" style="display:none">
+
+        <div class="verdict" id="verdict">
+          <div class="verdict-icon" id="verdictIcon"></div>
+          <div class="verdict-label" id="verdictLabel"></div>
+          <div class="verdict-model" id="verdictModel"></div>
+        </div>
+
+        <div class="prob-row">
+          <div class="prob-item churn">
+            <div class="prob-val" id="churnProb">—</div>
+            <div class="prob-label">Churn Probability</div>
+          </div>
+          <div class="prob-divider"></div>
+          <div class="prob-item stay">
+            <div class="prob-val" id="stayProb">—</div>
+            <div class="prob-label">Retention Probability</div>
+          </div>
+        </div>
+
+        <div class="gauge-wrap">
+          <svg id="gauge" viewBox="0 0 200 110" width="200" height="110">
+            <defs>
+              <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%"   stop-color="#22c55e"/>
+                <stop offset="50%"  stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#ef4444"/>
+              </linearGradient>
+            </defs>
+            <path d="M20,100 A80,80 0 0,1 180,100" stroke="#e5e7eb" stroke-width="16" fill="none" stroke-linecap="round"/>
+            <path id="gaugeArc" d="M20,100 A80,80 0 0,1 180,100" stroke="url(#gaugeGrad)" stroke-width="16" fill="none" stroke-linecap="round" stroke-dasharray="0 251"/>
+            <text id="gaugeText" x="100" y="95" text-anchor="middle" font-size="22" font-weight="600" fill="#374151">0%</text>
+            <text x="20" y="115" text-anchor="middle" font-size="10" fill="#9ca3af">Low</text>
+            <text x="180" y="115" text-anchor="middle" font-size="10" fill="#9ca3af">High</text>
+          </svg>
+        </div>
+
+        <div class="risk-badge-wrap">
+          <span class="risk-badge" id="riskBadge">—</span>
+          <span class="risk-label">Risk Level</span>
+        </div>
+
+        <div class="factors-section">
+          <div class="factors-title">Key Risk Factors</div>
+          <ul class="factors-list" id="factorsList"></ul>
+        </div>
+
+      </div><!-- /result-content -->
+    </div><!-- /result-panel -->
+
+  </div><!-- /two-col -->
+
+  <!-- History Table -->
+  <div class="history-section">
+    <div class="history-header">
+      <h2>Prediction History</h2>
+      <div class="history-stats">
+        <span class="hs churn-hs">Churn: <strong id="churnCount">0</strong></span>
+        <span class="hs stay-hs">Stay: <strong id="stayCount">0</strong></span>
+        <button class="clear-btn" onclick="clearHistory()">Clear</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="historyTable">
+        <thead>
+          <tr>
+            <th>#</th><th>Contract</th><th>Tenure</th><th>Monthly $</th>
+            <th>Internet</th><th>Model</th><th>Churn %</th><th>Result</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr class="empty-row"><td colspan="8">No predictions yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer">
+  <p>Customer Churn Prediction · Built with Python, scikit-learn &amp; Flask · ML Project By Paramee Hansana</p>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
